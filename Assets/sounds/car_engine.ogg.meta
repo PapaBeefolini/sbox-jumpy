@@ -7,7 +7,7 @@
   "normalize": false,
   "gain": 0,
   "rate": 44100,
-  "compress": false,
+  "compress": true,
   "bitrate": 256,
   "guid": "b4484977-7a24-4038-a369-d5e41adaa7a8"
 }

@@ -5,17 +5,23 @@
   "Decibels": 50,
   "SelectionMode": "Random",
   "Sounds": [
-    "sounds/car_engine.vsnd"
+    {
+      "Id": "b58b5881-45b6-4888-9dc3-6b8ca5225540",
+      "Path": "sounds/car_engine.vsnd"
+    }
   ],
   "OcclusionEnabled": true,
   "Occlusion": true,
   "ReverbEnabled": true,
   "Reflections": true,
   "AirAbsorption": true,
+  "Doppler": true,
   "Transmission": true,
   "OcclusionRadius": 64,
   "DistanceAttenuation": true,
-  "Distance": 4000,
+  "Distance": 3000,
+  "FalloffMode": "Physical",
+  "MinDistance": 0,
   "Falloff": [
     {
       "x": 0,
@@ -51,5 +57,5 @@
     "Id": "4200f6ca-dfea-41f8-ab2b-ee163c0a0a4a"
   },
   "__references": [],
-  "__version": 1
+  "__version": 2
 }

@@ -1,0 +1,51 @@
+{
+  "Version": 1,
+  "nodes": [
+    {
+      "_class": "PoseResultNode",
+      "Pose": {
+        "Identifier": "d9324ce1-31c4-4b63-916e-7877b393d860",
+        "Output": "Result"
+      },
+      "Identifier": "8dc9aa74-8775-4d3b-84b0-87244923804a",
+      "Position": "400,0",
+      "HandleOffsets": {}
+    },
+    {
+      "_class": "AnimationClipNode",
+      "Loop": true,
+      "SampleRootMotion": false,
+      "GraphEvents": [],
+      "PlayInReverse": {
+        "Identifier": null,
+        "Output": null
+      },
+      "ResetTime": {
+        "Identifier": null,
+        "Output": null
+      },
+      "DefaultVariationData": {
+        "AnimationName": {
+          "Id": "10c5a8ba-276c-479f-ae79-97083ed24d74",
+          "Path": "animations/car/driving_mid.anim"
+        },
+        "SpeedMultiplier": 1,
+        "StartSyncEventOffset": 0
+      },
+      "Overrides": [],
+      "Identifier": "d9324ce1-31c4-4b63-916e-7877b393d860",
+      "Position": "0,0",
+      "HandleOffsets": {}
+    }
+  ],
+  "Model": {
+    "Id": "2dea006b-9f8d-4e14-ab27-b6ae6c050a3b",
+    "Path": "models/car-lowpoly-4.vmdl"
+  },
+  "Skeleton": {
+    "Id": "a5a665d3-01ff-47e1-b378-4cd7d592b428",
+    "Path": "animations/car/car_mid.skel"
+  },
+  "parameters": [],
+  "virtualParameters": []
+}

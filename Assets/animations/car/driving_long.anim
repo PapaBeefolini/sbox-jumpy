@@ -1,0 +1,16 @@
+<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:generic:version{7412167c-06e9-4698-aff2-e63eb59037e7} -->
+{
+	_class = "CClipDocument"
+	m_sourceFilename = "models/car-lowpoly-2.fbx"
+	m_animationSkeletonName = 
+	{
+		Id = "efc1405d-c131-4095-b323-41922a4a7512"
+		Path = "animations/car/car_long.skel"
+	}
+	m_nStartFrame = -1
+	m_nEndFrame = -1
+	m_flImportScale = 1
+	m_bExtractMotion = false
+	m_eventTracks = [  ]
+	m_flImportFrameRate = 60
+}

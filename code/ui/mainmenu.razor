@@ -1,33 +1,305 @@
 @using Sandbox;
+@using Sandbox.Network;
+@using System;
+@using System.Collections.Generic;
+@using System.Linq;
+@using System.Threading.Tasks;
 @inherits PanelComponent
 @namespace Jumpy
 
 <root>
-	<div class="center">
-		<div class="left">
-			<div class="title">Jumpy</div>
-			<div class="button-list">
-				<div class="button" onclick=@( () => CreateServer() )>
-					Start Jumping
-				</div>
+	<div class="menu">
+		<div class="title">Jumpy</div>
 
-				<div class="button" onclick=@( () => Quit() )>
-					Quit
+		<div class="card">
+			<div class="card-title">GAME SETUP</div>
+
+			@for ( int i = 0; i < options.Length; i++ )
+			{
+				int index = i;
+				Option option = options[i];
+
+				<div class="row @( navActive && focus == index ? "focused" : "" )">
+					<div class="info">
+						<div class="name">@option.Label</div>
+						<div class="hint">@option.Hint</div>
+					</div>
+					<div class="stepper">
+						<div class="arrow @( option.Value <= option.Min ? "disabled" : "" )" onclick=@( () => Step( index, -1 ) )>-</div>
+						<div class="value">@option.Display</div>
+						<div class="arrow @( option.Value >= option.Max ? "disabled" : "" )" onclick=@( () => Step( index, 1 ) )>+</div>
+					</div>
 				</div>
-			</div>
+			}
+		</div>
+
+		<div class="play @( navActive && focus == options.Length ? "focused" : "" )" onclick=@( () => Play() )>
+			START JUMPING
+		</div>
+
+		<div class="settings @( navActive && focus == SettingsFocus ? "focused" : "" )" onclick=@( () => OpenSettings() )>
+			SETTINGS
 		</div>
 	</div>
+
+	<div class="lobbies card">
+		<div class="card-title">OPEN GAMES</div>
+
+		@if ( lobbies.Count == 0 )
+		{
+			<div class="empty">@( lobbiesLoaded ? "No open games right now. Start one!" : "Looking for games..." )</div>
+		}
+
+		@for ( int i = 0; i < lobbies.Count; i++ )
+		{
+			int index = i;
+			LobbyInformation lobby = lobbies[i];
+
+			<div class="row lobby @( lobby.IsFull ? "full" : "" ) @( navActive && focus == FirstLobbyFocus + index ? "focused" : "" )" onclick=@( () => Join( index ) )>
+				<div class="info">
+					<div class="name">@lobby.Name</div>
+					<div class="hint">@LobbyDetails( lobby )</div>
+				</div>
+				<div class="count">@lobby.Members/@lobby.MaxMembers</div>
+				<div class="join">@( lobby.IsFull ? "FULL" : "JOIN" )</div>
+			</div>
+		}
+	</div>
+
+	@if ( starting )
+	{
+		<div class="fade" style="opacity: @FadeOpacity;"></div>
+	}
 </root>
 
 @code
 {
-	private void CreateServer()
+	private const string GameScene = "scenes/ingame.scene";
+	private const int MaxLobbySize = 8;
+	private const float FadeOutSeconds = 0.25f;
+
+	private static readonly LobbyPrivacy[] privacyModes = { LobbyPrivacy.Public, LobbyPrivacy.FriendsOnly, LobbyPrivacy.Private };
+	private static readonly string[] privacyNames = { "Public", "Friends Only", "Private" };
+
+	private sealed class Option
 	{
-		Game.ActiveScene.LoadFromFile( "scenes/ingame.scene" );
+		public string Label;
+		public string Hint;
+		public string Cookie;
+		public int Min;
+		public int Max;
+		public int Value;
+		public Func<int, string> Format;
+
+		public string Display => Format is null ? Value.ToString() : Format( Value );
 	}
 
-	private void Quit()
+	private Option players;
+	private Option bots;
+	private Option checkpoints;
+	private Option privacy;
+	private Option[] options = Array.Empty<Option>();
+
+	private const int MaxLobbyRows = 7;
+	private const float LobbyRefreshSeconds = 5f;
+
+	private List<LobbyInformation> lobbies = new();
+	private bool lobbiesLoaded;
+	private bool queryingLobbies;
+	private RealTimeUntil nextLobbyQuery = 0f;
+
+	// Index into options; then the play button, the settings button, and one per listed lobby.
+	private int focus;
+
+	private int SettingsFocus => options.Length + 1;
+	private int FirstLobbyFocus => options.Length + 2;
+	private int FocusCount => FirstLobbyFocus + lobbies.Count;
+
+	// Start was pressed: the menu fades to black, then the scene changes without the platform loading screen.
+	private bool starting;
+	private bool sceneChanged;
+	private RealTimeSince startedAt;
+
+	private string FadeOpacity => float.Clamp( startedAt / FadeOutSeconds, 0f, 1f ).ToString( "0.###", System.Globalization.CultureInfo.InvariantCulture );
+
+	// The focus highlight only shows while navigating with keys or a pad, so it never fights mouse hover.
+	private bool navActive;
+
+	protected override void OnAwake()
 	{
-		Game.Close();
+		players = new Option { Label = "Max Players", Hint = "How many frogs can join your lobby", Cookie = "menu.maxplayers", Min = 1, Max = MaxLobbySize, Value = MaxLobbySize };
+		bots = new Option { Label = "Bots", Hint = "Computer frogs racing alongside you", Cookie = "menu.bots", Min = 0, Max = Manager.MaxBots, Value = Manager.BotCount };
+		checkpoints = new Option { Label = "Checkpoints", Hint = "Safe rows you respawn on", Cookie = "menu.checkpoints", Min = 0, Max = Manager.MaxCheckpoints, Value = Manager.CheckpointCount };
+		privacy = new Option { Label = "Lobby", Hint = "Who can join your game", Cookie = "menu.privacy", Min = 0, Max = privacyModes.Length - 1, Value = 0, Format = i => privacyNames[i] };
+
+		options = new[] { players, bots, checkpoints, privacy };
+
+		foreach ( Option option in options )
+			option.Value = int.Clamp( Game.Cookies.Get( option.Cookie, option.Value ), option.Min, option.Max );
+
+		focus = options.Length;
+	}
+
+	protected override void OnStart()
+	{
+		// The game scene hides the cursor; coming back here from a round needs it again.
+		Mouse.Visibility = MouseVisibility.Auto;
+	}
+
+	protected override void OnUpdate()
+	{
+		if ( starting )
+		{
+			if ( startedAt >= FadeOutSeconds && !sceneChanged )
+			{
+				sceneChanged = true;
+
+				// The game scene loads near-instantly, so the loading screen would only flash. Scene.Load
+				// honours ShowLoadingScreen; Game.ChangeScene brings the loading screen up regardless.
+				var load = new SceneLoadOptions { ShowLoadingScreen = false };
+				load.SetScene( GameScene );
+				Scene.Load( load );
+			}
+
+			return;
+		}
+
+		if ( nextLobbyQuery && !queryingLobbies )
+			_ = RefreshLobbies();
+
+		if ( Mouse.Delta.Length > 1f )
+			navActive = false;
+
+		int move = 0;
+		if ( Input.Pressed( "Forward" ) || Input.Keyboard.Pressed( "uparrow" ) ) move--;
+		if ( Input.Pressed( "Backward" ) || Input.Keyboard.Pressed( "downarrow" ) ) move++;
+
+		int change = 0;
+		if ( Input.Pressed( "Left" ) || Input.Keyboard.Pressed( "leftarrow" ) ) change--;
+		if ( Input.Pressed( "Right" ) || Input.Keyboard.Pressed( "rightarrow" ) ) change++;
+
+		bool accept = Input.Pressed( "Jump" ) || Input.Keyboard.Pressed( "enter" );
+
+		if ( move == 0 && change == 0 && !accept )
+			return;
+
+		// The first press only reveals the highlight, unless it's the obvious "just start" press.
+		if ( !navActive )
+		{
+			navActive = true;
+
+			if ( !accept )
+				return;
+		}
+
+		if ( move != 0 )
+			focus = (focus + move + FocusCount) % FocusCount;
+
+		if ( change != 0 && focus < options.Length )
+			Step( focus, change );
+
+		if ( !accept )
+			return;
+
+		if ( focus >= FirstLobbyFocus )
+			Join( focus - FirstLobbyFocus );
+		else if ( focus == SettingsFocus )
+			OpenSettings();
+		else
+			Play();
+	}
+
+	private void OpenSettings()
+	{
+		Game.Overlay.ShowSettingsModal();
+	}
+
+	private async Task RefreshLobbies()
+	{
+		queryingLobbies = true;
+
+		try
+		{
+			var found = await Networking.QueryLobbies( default );
+
+			// Starting or joining a game can swap the scene out from under the query.
+			if ( !this.IsValid() )
+				return;
+
+			lobbies = (found ?? new List<LobbyInformation>())
+				.Where( lobby => !lobby.IsHidden && !lobby.IsOutdated )
+				.OrderBy( lobby => lobby.IsFull )
+				.ThenByDescending( lobby => lobby.Members )
+				.Take( MaxLobbyRows )
+				.ToList();
+
+			lobbiesLoaded = true;
+			focus = int.Min( focus, FocusCount - 1 );
+		}
+		finally
+		{
+			queryingLobbies = false;
+			nextLobbyQuery = LobbyRefreshSeconds;
+		}
+	}
+
+	private static string LobbyDetails( LobbyInformation lobby )
+	{
+		string details = lobby.Ping >= 0 ? $"{lobby.Ping}ms ping" : "Open game";
+
+		return lobby.IsPasswordProtected ? $"{details}  ·  Password" : details;
+	}
+
+	private void Join( int index )
+	{
+		if ( index < 0 || index >= lobbies.Count || lobbies[index].IsFull )
+			return;
+
+		Networking.Connect( lobbies[index].LobbyId );
+	}
+
+	private void Step( int index, int direction )
+	{
+		Option option = options[index];
+		option.Value = int.Clamp( option.Value + direction, option.Min, option.Max );
+		Game.Cookies.Set( option.Cookie, option.Value );
+	}
+
+	private void Play()
+	{
+		if ( starting )
+			return;
+
+		// Networking.CreateLobby in Manager picks these up in preference to its own LobbyConfig.
+		LaunchArguments.MaxPlayers = players.Value;
+		LaunchArguments.Privacy = privacyModes[privacy.Value];
+
+		ConsoleSystem.SetValue( "bot_count", bots.Value );
+		ConsoleSystem.SetValue( "checkpoint_count", checkpoints.Value );
+
+		starting = true;
+		startedAt = 0f;
+	}
+
+	protected override int BuildHash()
+	{
+		var hash = new HashCode();
+		hash.Add( focus );
+		hash.Add( navActive );
+		hash.Add( starting ? RealTime.Now : 0f );
+
+		foreach ( Option option in options )
+			hash.Add( option.Value );
+
+		hash.Add( lobbiesLoaded );
+
+		foreach ( LobbyInformation lobby in lobbies )
+		{
+			hash.Add( lobby.LobbyId );
+			hash.Add( lobby.Members );
+			hash.Add( lobby.Ping );
+		}
+
+		return hash.ToHashCode();
 	}
 }

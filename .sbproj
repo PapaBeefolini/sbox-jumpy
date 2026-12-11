@@ -2,10 +2,11 @@
   "Title": "Jumpy",
   "Type": "game",
   "Org": "brick",
+  "OrgTitle": null,
   "Ident": "jumpy",
   "Schema": 1,
   "IncludeSourceFiles": false,
-  "Resources": "ui/*\nmaterials/*\ntextures/*\nmodels/*\nsounds/*\nanimgraphs/*\nshaders/*",
+  "Resources": "ui/*\nmodels/*.vmdl\nanimgraphs/*.ag\nsounds/*.sound",
   "PublishUsedAssetsOnly": true,
   "PackageReferences": [],
   "EditorReferences": null,
@@ -67,6 +68,15 @@
       "Cozy",
       "Party",
       "Racing"
-    ]
+    ],
+    "MenuScene": "scenes/main.scene",
+    "MapSettings": {
+      "UseCreateGameModal": false,
+      "NeedsMap": false,
+      "ShowChangeMap": false,
+      "DefaultMap": null,
+      "MapTarget": null
+    },
+    "WorkshopId": 3832623661
   }
 }

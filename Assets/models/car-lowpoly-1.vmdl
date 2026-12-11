@@ -18,8 +18,8 @@
 								to = "materials/car.vmat"
 							},
 						]
-						use_global_default = false
-						global_default_material = ""
+						use_global_default = true
+						global_default_material = "materials/car.vmat"
 					},
 				]
 			},
@@ -106,7 +106,7 @@
 		]
 		model_archetype = ""
 		primary_associated_entity = ""
-		anim_graph_name = "animgraphs/car.vanmgrph"
+		anim_graph_name = ""
 		base_model_name = ""
 	}
 }

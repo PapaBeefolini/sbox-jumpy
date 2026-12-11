@@ -11,15 +11,15 @@ namespace Jumpy
 
 		public const int TileSize = 96;
 		private const float recentSpawnMemory = 5f;
-		private const int maxBots = 10;
-		private const int maxCheckpoints = 5;
+		public const int MaxBots = 10;
+		public const int MaxCheckpoints = 5;
 
 		[ConVar( "bot_count", ConVarFlags.GameSetting, Help = "How many bot frogs race alongside the players" )]
-		[Range( 0, maxBots ), Step( 1 ), Title( "Bots" )]
+		[Range( 0, MaxBots ), Step( 1 ), Title( "Bots" )]
 		public static int BotCount { get; set; } = 3;
 
 		[ConVar( "checkpoint_count", ConVarFlags.GameSetting, Help = "Safe bands along the run that become respawn points." )]
-		[Range( 0, maxCheckpoints ), Step( 1 ), Title( "Checkpoints" )]
+		[Range( 0, MaxCheckpoints ), Step( 1 ), Title( "Checkpoints" )]
 		public static int CheckpointCount { get; set; } = 2;
 
 		private static readonly string[] botNames =
@@ -89,21 +89,23 @@ namespace Jumpy
 		private SoundPointComponent music;
 		private bool wasGameActive;
 
-		protected override async Task OnLoad()
+		// Deliberately not awaited: anything pending here brings the platform loading screen up, and
+		// the menu already covers the scene change with its own fade.
+		protected override Task OnLoad()
 		{
 			if ( Scene.IsEditor )
-				return;
+				return Task.CompletedTask;
 
 			if ( !Networking.IsActive )
 			{
-				LoadingScreen.Title = "Creating Lobby";
-				await Task.DelayRealtimeSeconds( 0.1f );
 				Networking.CreateLobby( new Sandbox.Network.LobbyConfig
 				{
 					MaxPlayers = 8,
 					Name = $"{Connection.Local.DisplayName}'s Game"
 				} );
 			}
+
+			return Task.CompletedTask;
 		}
 
 		protected override void OnAwake()
@@ -123,6 +125,15 @@ namespace Jumpy
 
 		protected override void OnUpdate()
 		{
+			// Taken here rather than left to the engine so Escape opens the pause menu in editor play
+			// mode too, where it's otherwise only on Shift+Escape.
+			if ( Input.EscapePressed )
+			{
+				Input.EscapePressed = false;
+
+				Game.Overlay.ShowPauseMenu();
+			}
+
 			if ( music.IsValid() )
 				music.Enabled = !IsGameOver;
 
@@ -425,7 +436,7 @@ namespace Jumpy
 		{
 			float finishX = (WorldHeight - 1) * TileSize;
 			var rows = new HashSet<int>();
-			int count = int.Clamp( CheckpointCount, 0, maxCheckpoints );
+			int count = int.Clamp( CheckpointCount, 0, MaxCheckpoints );
 
 			for ( int i = 0; i < count; i++ )
 			{
@@ -505,7 +516,7 @@ namespace Jumpy
 				return;
 
 			var bots = Scene.GetAllComponents<Frog>().Where( f => f.IsBot ).ToList();
-			int target = int.Clamp( BotCount, 0, maxBots );
+			int target = int.Clamp( BotCount, 0, MaxBots );
 
 			for ( int i = bots.Count; i < target; i++ )
 				SpawnBot( i );

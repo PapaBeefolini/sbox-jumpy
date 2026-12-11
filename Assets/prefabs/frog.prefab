@@ -20,7 +20,7 @@
         "__guid": "6bd79a81-25b8-48fb-b44c-8e09ebebc091",
         "__enabled": true,
         "Flags": 0,
-        "AnimationGraph": "animgraphs/frog.vanmgrph",
+        "AnimationGraph": null,
         "BodyGroups": 18446744073709551615,
         "BoneMergeTarget": null,
         "CreateAttachments": false,
@@ -58,7 +58,10 @@
           "Blending": false
         },
         "Tint": "1,1,1,1",
-        "UseAnimGraph": true
+        "UseAnimGraph": true,
+        "Animation": {
+          "Graph": "animgraphs/frog.ag"
+        }
       },
       {
         "__type": "Sandbox.SphereCollider",
@@ -138,7 +141,7 @@
             "Flags": 0,
             "HorizontalAlign": "Center",
             "InteractionRange": 1000,
-            "LookAtCamera": true,
+            "Billboard": "Always",
             "OnComponentDestroy": null,
             "OnComponentDisabled": null,
             "OnComponentEnabled": null,

@@ -334,8 +334,10 @@ namespace Jumpy
 			if ( !IsLocalPlayer || !Scene.Camera.IsValid() )
 				return;
 
-			Scene.Camera.WorldPosition = WorldPosition + (Scene.Camera.WorldRotation.Backward * cameraDistance);
+			// Rotation first: the position is backed off along it, and on the first spawn the camera
+			// still has whatever angle it was left at in the scene.
 			Scene.Camera.WorldRotation = new Angles( 30, 15, 0 ).ToRotation();
+			Scene.Camera.WorldPosition = WorldPosition + (Scene.Camera.WorldRotation.Backward * cameraDistance);
 			Scene.Camera.FieldOfView = baseFieldOfView;
 
 			// Otherwise the tail of the death shake carries onto the fresh spawn.
@@ -966,7 +968,7 @@ namespace Jumpy
 		[Rpc.Broadcast]
 		private void UpdateAnimation( bool grounded )
 		{
-			renderer.Set( "Grounded", grounded );
+			renderer.Animation.Parameters.Set( "Grounded", grounded );
 		}
 
 		private static Vector3 SnapToGrid( Vector3 position )
