@@ -252,15 +252,4 @@
 			transform: scale(0.98);
 		}
 	}
-
-	// Opacity is written inline every frame while the menu fades out.
-	.fade {
-		position: absolute;
-		top: 0px;
-		left: 0px;
-		right: 0px;
-		bottom: 0px;
-		background-color: black;
-		z-index: 100;
-	}
 }

@@ -65,18 +65,12 @@
 			</div>
 		}
 	</div>
-
-	@if ( starting )
-	{
-		<div class="fade" style="opacity: @FadeOpacity;"></div>
-	}
 </root>
 
 @code
 {
 	private const string GameScene = "scenes/ingame.scene";
 	private const int MaxLobbySize = 8;
-	private const float FadeOutSeconds = 0.25f;
 
 	private static readonly LobbyPrivacy[] privacyModes = { LobbyPrivacy.Public, LobbyPrivacy.FriendsOnly, LobbyPrivacy.Private };
 	private static readonly string[] privacyNames = { "Public", "Friends Only", "Private" };
@@ -115,13 +109,6 @@
 	private int FirstLobbyFocus => options.Length + 2;
 	private int FocusCount => FirstLobbyFocus + lobbies.Count;
 
-	// Start was pressed: the menu fades to black, then the scene changes without the platform loading screen.
-	private bool starting;
-	private bool sceneChanged;
-	private RealTimeSince startedAt;
-
-	private string FadeOpacity => float.Clamp( startedAt / FadeOutSeconds, 0f, 1f ).ToString( "0.###", System.Globalization.CultureInfo.InvariantCulture );
-
 	// The focus highlight only shows while navigating with keys or a pad, so it never fights mouse hover.
 	private bool navActive;
 
@@ -148,22 +135,6 @@
 
 	protected override void OnUpdate()
 	{
-		if ( starting )
-		{
-			if ( startedAt >= FadeOutSeconds && !sceneChanged )
-			{
-				sceneChanged = true;
-
-				// The game scene loads near-instantly, so the loading screen would only flash. Scene.Load
-				// honours ShowLoadingScreen; Game.ChangeScene brings the loading screen up regardless.
-				var load = new SceneLoadOptions { ShowLoadingScreen = false };
-				load.SetScene( GameScene );
-				Scene.Load( load );
-			}
-
-			return;
-		}
-
 		if ( nextLobbyQuery && !queryingLobbies )
 			_ = RefreshLobbies();
 
@@ -267,9 +238,6 @@
 
 	private void Play()
 	{
-		if ( starting )
-			return;
-
 		// Networking.CreateLobby in Manager picks these up in preference to its own LobbyConfig.
 		LaunchArguments.MaxPlayers = players.Value;
 		LaunchArguments.Privacy = privacyModes[privacy.Value];
@@ -277,8 +245,7 @@
 		ConsoleSystem.SetValue( "bot_count", bots.Value );
 		ConsoleSystem.SetValue( "checkpoint_count", checkpoints.Value );
 
-		starting = true;
-		startedAt = 0f;
+		Game.ChangeScene( GameScene );
 	}
 
 	protected override int BuildHash()
@@ -286,7 +253,6 @@
 		var hash = new HashCode();
 		hash.Add( focus );
 		hash.Add( navActive );
-		hash.Add( starting ? RealTime.Now : 0f );
 
 		foreach ( Option option in options )
 			hash.Add( option.Value );

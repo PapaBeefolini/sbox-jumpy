@@ -51,7 +51,7 @@
         {
           "__type": "Sandbox.SoundPointComponent",
           "__guid": "3e22fd2e-eca7-47e4-8c30-7ec985b43e77",
-          "__enabled": true,
+          "__enabled": false,
           "Flags": 0,
           "Distance": 512,
           "DistanceAttenuation": false,
@@ -88,7 +88,10 @@
           "Repeat": false,
           "ReverbEnabled": false,
           "ReverbOverride": false,
-          "SoundEvent": "sounds/jumpy.music.sound",
+          "SoundEvent": {
+            "Id": "0820ce2a-5f45-47c5-91e3-73efc96e23b9",
+            "Path": "sounds/music.sound"
+          },
           "SoundOverride": false,
           "StopOnNew": false,
           "TargetMixer": {

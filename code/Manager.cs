@@ -89,29 +89,33 @@ namespace Jumpy
 		private SoundPointComponent music;
 		private bool wasGameActive;
 
-		// Deliberately not awaited: anything pending here brings the platform loading screen up, and
-		// the menu already covers the scene change with its own fade.
-		protected override Task OnLoad()
+		protected override async Task OnLoad()
 		{
 			if ( Scene.IsEditor )
-				return Task.CompletedTask;
+				return;
 
 			if ( !Networking.IsActive )
 			{
+				LoadingScreen.Title = "Creating Lobby";
+				await Task.DelayRealtimeSeconds( 0.1f );
 				Networking.CreateLobby( new Sandbox.Network.LobbyConfig
 				{
 					MaxPlayers = 8,
 					Name = $"{Connection.Local.DisplayName}'s Game"
 				} );
 			}
-
-			return Task.CompletedTask;
 		}
 
 		protected override void OnAwake()
 		{
 			Instance = this;
 			music = GetComponent<SoundPointComponent>();
+		}
+
+		protected override void OnDestroy()
+		{
+			if ( Instance == this )
+				Instance = null;
 		}
 
 		protected override void OnStart()

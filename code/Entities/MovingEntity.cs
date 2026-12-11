@@ -16,7 +16,12 @@ namespace Jumpy
 
 		protected override void OnFixedUpdate()
 		{
-			if ( !Networking.IsHost || Manager.Instance.IsGameOver )
+			if ( !Networking.IsHost )
+				return;
+
+			// The menu scene runs traffic with no Manager at all, and after a round the static can
+			// still point at the destroyed one.
+			if ( Manager.Instance.IsValid() && Manager.Instance.IsGameOver )
 				return;
 
 			WorldPosition += Vector3.Right * Speed * Time.Delta;

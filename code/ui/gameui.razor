@@ -147,19 +147,10 @@
 			</div>
 		</div>
 	}
-
-	@if ( sceneShownAt < SceneFadeInSeconds )
-	{
-		<div class="scene-fade" style="opacity: @F( 1f - sceneShownAt / SceneFadeInSeconds );"></div>
-	}
 </root>
 
 @code
 {
-	// The menu fades to black before loading this scene, so the game fades back in from black.
-	private const float SceneFadeInSeconds = 0.4f;
-	private RealTimeSince sceneShownAt = 0f;
-
 	// Badge sizes in panel units. A badge shrinks as its cluster grows, so a packed field stays compact
 	// without anyone vanishing behind a neighbour. Geometry this fluid is written inline per frame; the
 	// stylesheet only carries what never changes.

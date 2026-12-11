@@ -650,16 +650,4 @@ gameui {
             }
         }
     }
-
-    // Opacity is written inline every frame.
-    .scene-fade {
-        position: absolute;
-        top: 0px;
-        left: 0px;
-        right: 0px;
-        bottom: 0px;
-        background-color: black;
-        pointer-events: none;
-        z-index: 100;
-    }
 }
